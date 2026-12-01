@@ -8,6 +8,17 @@ local ChatEdit_InsertLink = ChatEdit_InsertLink or ChatFrameUtil.InsertLink ---@
 local ChatFrame_OpenChat = ChatFrame_OpenChat or ChatFrameUtil.OpenChat ---@type fun(text: string)
 local issecretvalue = issecretvalue or function(value) return false end
 
+---@generic T
+---@param value T
+---@param fallback T
+---@return T
+local function nonsecretvaluefallback(value, fallback)
+	if issecretvalue(value) then
+		return fallback
+	end
+	return value
+end
+
 local _G = _G
 local strlenutf8 = _G.strlenutf8
 
@@ -591,6 +602,12 @@ local AutoComplete do
 		if not editBox then
 			return
 		end
+		local altArrowKeyMode = editBox:GetAltArrowKeyMode()
+		local bottom = editBox:GetBottom()
+		if issecretvalue(altArrowKeyMode) or issecretvalue(bottom) then
+			self:HideDropDown(editBox, true)
+			return
+		end
 		if userInput and self.disallowAutoComplete then
 			self:HideDropDown(editBox, true)
 			return
@@ -607,12 +624,12 @@ local AutoComplete do
 		end
 		self:SetParent(editBox)
 		if self.editBox ~= editBox then
-			self.altArrowKeyMode = editBox:GetAltArrowKeyMode()
+			self.altArrowKeyMode = altArrowKeyMode
 		end
 		editBox:SetAltArrowKeyMode(false)
 		local attachPoint
 		local _, maxHeight = self:GetBounds()
-		if editBox:GetBottom() - maxHeight <= AUTOCOMPLETE_DEFAULT_Y_OFFSET + BUTTON_OFFSET then
+		if bottom - maxHeight <= AUTOCOMPLETE_DEFAULT_Y_OFFSET + BUTTON_OFFSET then
 			attachPoint = "ABOVE"
 		else
 			attachPoint = "BELOW"
@@ -632,6 +649,7 @@ local AutoComplete do
 	end
 
 	---@param editBox ChatFrameEditBox?
+	---@param force? boolean
 	function AutoComplete:HideDropDown(editBox, force)
 		if not force and self.editBox ~= editBox then
 			return
@@ -678,7 +696,8 @@ local AutoComplete do
 			local button = self.Buttons[i]
 			button.result = result
 			button:SetFormattedText("%s |cff%s%s|r", GetMarkupForEmote(emote, maxEmoteSize), result.favorite and "FFFF55" or "FFFFFF", emote.name)
-			maxWidth = max(maxWidth, button.Text:GetStringWidth() + BUTTON_PADDING_X)
+			local buttonTextStringWidth = nonsecretvaluefallback(button.Text:GetStringWidth(), 0)
+			maxWidth = max(maxWidth, buttonTextStringWidth + BUTTON_PADDING_X)
 			button:Show()
 		end
 		for i = numResults + 1, AUTOCOMPLETE_MAX_BUTTONS do
@@ -699,6 +718,7 @@ local AutoComplete do
 		end
 	end
 
+	---@param index number
 	function AutoComplete:SetSelectedIndex(index)
 		self.selectedIndex = index
 		for i = 1, AUTOCOMPLETE_MAX_BUTTONS do
@@ -806,19 +826,20 @@ local AutoComplete do
 
 	---@return number, number, number@`height`, `maxHeight`, `maxWidth`
 	function AutoComplete:GetBounds()
-		local height = max(self.Instructions:GetHeight(), self.Instructions:GetStringHeight())
+		local instructions = self.Instructions
+		local height = max(nonsecretvaluefallback(instructions:GetHeight(), 0), nonsecretvaluefallback(instructions:GetStringHeight(), 0))
 		local maxHeight = height
 		local maxWidth = BUTTON_WIDTH
 		for _, button in pairs(self.Buttons) do
-			local buttonHeight = max(button:GetHeight(), button.Text:GetStringHeight())
-			local buttonWidth = max(button:GetWidth(), button.Text:GetStringWidth())
+			local buttonHeight = max(nonsecretvaluefallback(button:GetHeight(), BUTTON_HEIGHT), nonsecretvaluefallback(button.Text:GetStringHeight(), 0))
+			local buttonWidth = max(nonsecretvaluefallback(button:GetWidth(), BUTTON_WIDTH), nonsecretvaluefallback(button.Text:GetStringWidth(), 0))
 			if button:IsShown() then
 				height = height + buttonHeight
 				maxWidth = max(maxWidth, buttonWidth + BUTTON_PADDING_X)
 			end
 			maxHeight = maxHeight + buttonHeight
 		end
-		maxWidth = max(maxWidth, max(self.Instructions:GetWidth(), self.Instructions:GetStringWidth()) + BUTTON_PADDING_X)
+		maxWidth = max(maxWidth, max(nonsecretvaluefallback(instructions:GetWidth(), 0), nonsecretvaluefallback(instructions:GetStringWidth(), 0)) + BUTTON_PADDING_X)
 		return height, maxHeight, maxWidth
 	end
 
