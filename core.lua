@@ -1333,6 +1333,9 @@ do
 		self:SetClampedToScreen(true)
 		self:SetSize(DefaultPanelWidth, DefaultPanelHeight)
 		ButtonFrameTemplate_HidePortrait(self)
+		if self.CloseButton then
+			self.CloseButton:SetScript("OnClick", function() self:Hide() end)
+		end
 		if self.NineSlice then
 			self.NineSlice:SetPoint("TOPLEFT", -1, 0)
 		end
@@ -1937,6 +1940,9 @@ do
 		self:SetSize(DefaultPanelWidth, DefaultPanelHeight)
 		self:SetPoint("CENTER")
 		ButtonFrameTemplate_HidePortrait(self)
+		if self.CloseButton then
+			self.CloseButton:SetScript("OnClick", function() self:Hide() end)
+		end
 		if self.NineSlice then
 			self.NineSlice:SetPoint("TOPLEFT", -1, 0)
 		end
